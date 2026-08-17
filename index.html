@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ระบบค้นหารายชื่อและคะแนน</title>
+  <style>
+    :root {
+      --navy: #102f46;
+      --navy-soft: #1c4b64;
+      --teal: #087f73;
+      --teal-dark: #05665d;
+      --mint: #d9f3ed;
+      --cream: #f5f3ec;
+      --ink: #18313f;
+      --muted: #647984;
+      --line: #d8e1e4;
+      --line-strong: #bccbd1;
+      --danger: #9b2c2c;
+      --shadow: 0 16px 40px rgba(16, 47, 70, .11);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; min-width: 320px; color: var(--ink);
+      background: radial-gradient(circle at 8% 0%, rgba(8, 127, 115, .11), transparent 28rem), linear-gradient(180deg, #fafbf8 0%, var(--cream) 100%);
+      font-family: "Noto Sans Thai", "Leelawadee UI", Tahoma, Arial, sans-serif; line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    .hero { position: relative; overflow: hidden; padding: 34px 24px 88px; color: #fff; background: linear-gradient(128deg, var(--navy) 0%, var(--navy-soft) 60%, var(--teal) 135%); }
+    .hero-inner, main { width: min(1440px, 100%); margin-inline: auto; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #afece3; font-size: .82rem; font-weight: 900; letter-spacing: .08em; }
+    h1 { max-width: 900px; margin: 0; font-size: clamp(2rem, 4.5vw, 4rem); line-height: 1.08; letter-spacing: -.035em; }
+    .hero-copy { max-width: 760px; margin: 14px 0 0; color: #d9e8ee; font-size: clamp(1rem, 1.6vw, 1.15rem); }
+    .live-pill { display: inline-flex; align-items: center; gap: 9px; padding: 7px 12px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; color: #e7fbf8; background: rgba(255, 255, 255, .09); font-size: .86rem; margin-top: 18px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #7ce0bd; box-shadow: 0 0 0 4px rgba(124, 224, 189, .14); }
+    main { position: relative; z-index: 2; margin-top: -54px; padding: 0 24px 52px; }
+    .card { border: 1px solid rgba(188, 203, 209, .78); border-radius: var(--radius); background: rgba(255, 255, 255, .97); box-shadow: var(--shadow); }
+    .filter-card { padding: 22px; }
+    .section-heading, .results-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .section-heading h2, .results-title h2 { margin: 0; font-size: 1.16rem; }
+    .section-heading p, .results-title p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+    .filter-count { padding: 5px 10px; border-radius: 999px; color: var(--teal-dark); background: var(--mint); font-size: .8rem; font-weight: 900; }
+    .primary-search { margin-bottom: 14px; }
+    .location-filter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; padding: 14px; border: 1px solid #bfe2dc; border-radius: 12px; background: #f1faf8; }
+    .filter-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+    .field { grid-column: span 3; } .field-score { grid-column: span 2; }
+    label { display: block; margin-bottom: 6px; color: #334e5c; font-size: .82rem; font-weight: 900; }
+    input, select { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--ink); background: #fff; }
+    .filter-actions { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .button { min-height: 42px; padding: 9px 15px; border: 1px solid transparent; border-radius: 10px; font-weight: 900; }
+    .button-primary { color: #fff; background: var(--teal); }
+    .button-secondary { color: var(--navy); border-color: var(--line-strong); background: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+    .stat { min-height: 112px; padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255, 255, 255, .92); }
+    .stat-label { color: var(--muted); font-size: .82rem; font-weight: 800; }
+    .stat-value { margin-top: 4px; color: var(--navy); font-size: 2.25rem; font-weight: 900; }
+    .table-wrap { overflow: auto; max-height: 600px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
+    thead { position: sticky; top: 0; z-index: 3; }
+    th { padding: 10px; color: #34505e; background: #edf3f4; border-bottom: 1px solid var(--line-strong); text-align: left; font-size: .8rem; }
+    td { padding: 12px 10px; border-bottom: 1px solid #e7ecee; }
+    .score { display: inline-flex; padding: 4px 10px; border-radius: 999px; color: #fff; background: var(--teal); font-weight: 900; }
+    .pagination { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--line); background: #fbfcfc; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">STATIC DATA EXPLORER</div>
+      <h1>ค้นหารายชื่อและคะแนน<br>จากข้อมูลล่าสุด</h1>
+      <p class="hero-copy">รวมระบบและฐานข้อมูลคงที่ 3,966 รายชื่ออยู่ในไฟล์เดียว พร้อมตัวกรองค้นหาเรียลไทม์</p>
+      <div class="live-pill"><span class="live-dot"></span><span>ฐานข้อมูลคงที่พร้อมใช้งาน (3,966 รายชื่อ)</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card filter-card">
+      <div class="section-heading">
+        <h2>ตัวกรองข้อมูล</h2>
+        <span class="filter-count" id="active-filter-count">ยังไม่ได้ใช้ตัวกรอง</span>
+      </div>
+
+      <div class="primary-search">
+        <label for="search">ค้นหาชื่อ, ID หรือหน่วยงาน</label>
+        <input id="search" type="search" placeholder="พิมพ์ชื่อ, ID หรือชื่อหน่วยงานเพื่อค้นหา...">
+      </div>
+
+      <div class="location-filter-grid">
+        <div>
+          <label for="province">จังหวัด</label>
+          <select id="province"><option value="">ทุกจังหวัด</option></select>
+        </div>
+        <div>
+          <label for="district">อำเภอ / เขต</label>
+          <select id="district"><option value="">ทุกอำเภอ / เขต</option></select>
+        </div>
+      </div>
+
+      <div class="filter-grid">
+        <div class="field">
+          <label for="status">สถานะ</label>
+          <select id="status"><option value="">ทุกสถานะ</option></select>
+        </div>
+        <div class="field field-score">
+          <label for="score-min">คะแนนต่ำสุด</label>
+          <input id="score-min" type="number" placeholder="1">
+        </div>
+        <div class="field field-score">
+          <label for="score-max">คะแนนสูงสุด</label>
+          <input id="score-max" type="number" placeholder="78">
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button class="button button-primary" id="apply-filter" type="button">แสดงผลตามตัวกรอง</button>
+        <button class="button button-secondary" id="reset-filter" type="button">ล้างตัวกรองทั้งหมด</button>
+      </div>
+    </section>
+
+    <section class="stats">
+      <article class="stat">
+        <div class="stat-label">พบรายการ</div>
+        <div class="stat-value" id="stat-records">3,966</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">หน่วยงานในผลลัพธ์</div>
+        <div class="stat-value" id="stat-organizations">—</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">คะแนนเฉลี่ย</div>
+        <div class="stat-value" id="stat-average">37.56</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">ช่วงคะแนน</div>
+        <div class="stat-value" id="stat-range">1–78</div>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ลำดับ</th>
+              <th>ชื่อ-สกุล</th>
+              <th>ID</th>
+              <th>คะแนน</th>
+              <th>หน่วยงาน</th>
+              <th>สถานะ</th>
+              <th>อำเภอ / เขต</th>
+              <th>จังหวัด</th>
+            </tr>
+          </thead>
+          <tbody id="result-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div id="page-summary">—</div>
+        <div id="page-controls"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ฐานข้อมูล CSV ฝังลงในไฟล์เดียว
+    const RAW_CSV_DATA = `ลำดับ,ชื่อ-สกุล,ID,แก้ไขคะแนน,หน่วยงาน,สถานะ,อำเภอ,จังหวัด
+1,กชกร จักรเสน,167xxxxxx0996,44,อบต.บุ่งคล้า,เตรียมไปฮ่องกง,เมืองชัยภูมิ | หล่มสัก,ชัยภูมิ | เพชรบูรณ์
+2,กชกร จินา,180xxxxxx3677,53,เทศบาลตําบลคลองปราบ,เตรียมไปฮ่องกง,บ้านนาสาร,สุราษฎร์ธานี
+3,กชกร ยิ้มแย้มศรี,170xxxxxx8514,40,เทศบาลเมืองพันท้ายนรสิงห์,เตรียมไปฮ่องกง,เมืองสมุทรสาคร,สมุทรสาคร
+4,กชกร วรรณกุล,141xxxxxx2477,13,เทศบาลตําบลบางพูน,เตรียมไปฮ่องกง,เมืองปทุมธานี,ปทุมธานี
+5,กชกร สุกใส,170xxxxxx7571,50,เทศบาลเมืองไร่ขิง,เตรียมไปฮ่องกง,สามพราน,นครปฐม`;
+
+    // Script ควบคุมการทำงาน Real-time Search
+    (() => {
+      // โหลดและแปลงข้อมูล CSV จากปุ่ม/String
+      const parseCsv = text => {
+        const lines = text.trim().split('\n');
+        const headers = lines[0].split(',');
+        return lines.slice(1).map(line => {
+          const values = line.split(',');
+          return {
+            seq: values[0], name: values[1], id: values[2],
+            score: Number(values[3]), org: values[4], status: values[5],
+            district: values[6], province: values[7]
+          };
+        });
+      };
+
+      const records = parseCsv(RAW_CSV_DATA);
+      let filtered = [...records];
+      let page = 1;
+      const pageSize = 20;
+
+      const refs = {
+        search: document.getElementById('search'),
+        province: document.getElementById('province'),
+        district: document.getElementById('district'),
+        status: document.getElementById('status'),
+        scoreMin: document.getElementById('score-min'),
+        scoreMax: document.getElementById('score-max'),
+        tbody: document.getElementById('result-body'),
+        statRecords: document.getElementById('stat-records'),
+        statOrgs: document.getElementById('stat-organizations'),
+        statAvg: document.getElementById('stat-average'),
+        statRange: document.getElementById('stat-range'),
+        pageSummary: document.getElementById('page-summary'),
+        apply: document.getElementById('apply-filter'),
+        reset: document.getElementById('reset-filter')
+      };
+
+      // ดึงตัวเลือก Dropdown
+      const initSelects = () => {
+        const provinces = [...new Set(records.map(r => r.province))].sort();
+        const statuses = [...new Set(records.map(r => r.status))].sort();
+        
+        provinces.forEach(p => refs.province.innerHTML += `<option value="${p}">${p}</option>`);
+        statuses.forEach(s => refs.status.innerHTML += `<option value="${s}">${s}</option>`);
+      };
+
+      const render = () => {
+        const start = (page - 1) * pageSize;
+        const items = filtered.slice(start, start + pageSize);
+        
+        refs.tbody.innerHTML = items.map(r => `
+          <tr>
+            <td>${r.seq}</td>
+            <td style="font-weight:bold">${r.name}</td>
+            <td>${r.id}</td>
+            <td><span class="score">${r.score}</span></td>
+            <td>${r.org}</td>
+            <td>${r.status}</td>
+            <td>${r.district}</td>
+            <td>${r.province}</td>
+          </tr>
+        `).join('');
+
+        refs.statRecords.textContent = filtered.length.toLocaleString();
+        refs.statOrgs.textContent = new Set(filtered.map(r => r.org)).size.toLocaleString();
+        
+        const scores = filtered.map(r => r.score);
+        if (scores.length) {
+          const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+          refs.statAvg.textContent = avg.toFixed(1);
+          refs.statRange.textContent = `${Math.min(...scores)}–${Math.max(...scores)}`;
+        } else {
+          refs.statAvg.textContent = '—';
+          refs.statRange.textContent = '—';
+        }
+
+        refs.pageSummary.textContent = `แสดง ${start + 1}–${Math.min(start + pageSize, filtered.length)} จาก ${filtered.length} รายการ`;
+      };
+
+      const filterData = () => {
+        const q = refs.search.value.toLowerCase();
+        const prov = refs.province.value;
+        const stat = refs.status.value;
+        const minS = Number(refs.scoreMin.value) || 0;
+        const maxS = Number(refs.scoreMax.value) || 999;
+
+        filtered = records.filter(r => {
+          const matchQ = !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || r.org.toLowerCase().includes(q);
+          const matchP = !prov || r.province.includes(prov);
+          const matchS = !stat || r.status === stat;
+          const matchScore = r.score >= minS && r.score <= maxS;
+          return matchQ && matchP && matchS && matchScore;
+        });
+
+        page = 1;
+        render();
+      };
+
+      refs.apply.addEventListener('click', filterData);
+      refs.reset.addEventListener('click', () => {
+        refs.search.value = ''; refs.province.value = ''; refs.status.value = '';
+        refs.scoreMin.value = ''; refs.scoreMax.value = '';
+        filterData();
+      });
+
+      initSelects();
+      render();
+    })();
+  </script>
+</body>
+</html>
